@@ -1,21 +1,33 @@
 import type { Metadata } from "next";
 import type React from "react";
-import { Check } from "lucide-react";
+import { Check, Wrench } from "lucide-react";
 import { getPackages, getSss } from "@/lib/services/public.service";
 import type { ApiPackage } from "@/lib/services/public.service";
 import { cn } from "@/lib/utils";
 
+// Bakım modu: false yapıldığında paket listesi ve fiyatlar yeniden yayına girer.
+const PACKAGES_MAINTENANCE: boolean = true;
+
+const PACKAGES_WHATSAPP_HREF =
+  "https://wa.me/905309172590?text=" +
+  encodeURIComponent("Merhaba, paketler hakkında bilgi almak istiyorum.");
+
+const MAINTENANCE_DESCRIPTION =
+  "Yeçamer danışmanlık paketleri sayfası şu anda güncelleniyor.";
+
 export const metadata: Metadata = {
   title: "Paketler",
-  description:
-    "Yeçamer danışmanlık paketleri ve fiyatları. Seans sayısına göre şeffaf fiyatlandırma. Ücretsiz ön görüşme ile başlayın.",
+  description: PACKAGES_MAINTENANCE
+    ? MAINTENANCE_DESCRIPTION
+    : "Yeçamer danışmanlık paketleri ve fiyatları. Seans sayısına göre şeffaf fiyatlandırma. Ücretsiz ön görüşme ile başlayın.",
   alternates: {
     canonical: "/paketler",
   },
   openGraph: {
     title: "Paketler | Yeçamer",
-    description:
-      "Yeçamer danışmanlık paketleri ve fiyatları. Şeffaf fiyatlandırma.",
+    description: PACKAGES_MAINTENANCE
+      ? MAINTENANCE_DESCRIPTION
+      : "Yeçamer danışmanlık paketleri ve fiyatları. Şeffaf fiyatlandırma.",
     url: "https://yecamer.com.tr/paketler",
   },
 };
@@ -142,7 +154,74 @@ function PackageCard({
   );
 }
 
-export default async function PackagesPage() {
+function PackagesMaintenance() {
+  return (
+    <>
+      {/* Hero */}
+      <section className="section-shell relative overflow-hidden border-b border-border/70 bg-[#cce1de]">
+        <div className="page-shell">
+          <div className="max-w-3xl space-y-4">
+            <h1 className="text-balance text-4xl font-semibold tracking-tight text-primary-hover sm:text-5xl">
+              Paketler
+            </h1>
+            <p className="text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
+              Paketlerimizi sizin için yeniliyoruz.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Bakım bildirimi */}
+      <section className="bg-[#e6f0ee] py-12">
+        <div className="page-shell">
+          <div className="mx-auto flex max-w-xl flex-col items-center rounded-2xl border border-border/60 bg-white p-6 text-center shadow-sm sm:p-10">
+            <span className="flex size-14 items-center justify-center rounded-full bg-[#e6f0ee] text-primary">
+              <Wrench className="size-6" aria-hidden="true" />
+            </span>
+
+            <h2 className="mt-5 text-balance text-xl font-bold leading-snug text-primary-hover sm:text-2xl">
+              Bu sayfa şu anda bakım çalışmasında
+            </h2>
+
+            <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+              Paketlerimizi sizin için güncelliyoruz. Kısa süre içinde
+              yenilenmiş haliyle yeniden yayında olacak. Bu sırada
+              uzmanlarımızı inceleyebilir ya da sorularınız için bize
+              ulaşabilirsiniz.
+            </p>
+
+            <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <Link
+                href="/uzmanlar"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
+              >
+                Uzmanları İncele
+              </Link>
+              <a
+                href={PACKAGES_WHATSAPP_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full border border-primary bg-white px-6 text-sm font-semibold text-primary transition-colors hover:bg-[#e6f0ee] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto"
+              >
+                WhatsApp&apos;tan Yazın
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+export default function PackagesPage() {
+  if (PACKAGES_MAINTENANCE) {
+    return <PackagesMaintenance />;
+  }
+
+  return <PackagesList />;
+}
+
+async function PackagesList() {
   let packages: ApiPackage[] = [];
   let sssItems: Awaited<ReturnType<typeof getSss>> = [];
   try {

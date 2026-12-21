@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ExpertsHeroSection } from "@/features/experts/components/experts-hero-section";
 import { ExpertCardApi } from "@/features/experts/components/expert-card-api";
 import { ExpertsLoadMore } from "@/features/experts/components/experts-load-more";
-import { EXPERTS_PAGE_SIZE } from "@/features/experts/constants";
+import { EXPERTS_PAGE_SIZE, SHOW_EXPERT_PRICES } from "@/features/experts/constants";
 import { getExperts, getPublicPricing } from "@/lib/services/public.service";
 
 export const metadata: Metadata = {
@@ -32,12 +32,13 @@ export default async function ExpertsPage() {
   try {
     const [expertsRes, pricing] = await Promise.all([
       getExperts({ page: 1, limit: EXPERTS_PAGE_SIZE }),
-      getPublicPricing(),
+      // Fiyatlar gizliyken global fiyat hiç çekilmez; sayfa çıktısına da girmez.
+      SHOW_EXPERT_PRICES ? getPublicPricing() : null,
     ]);
     experts = expertsRes.data;
     total = expertsRes.total;
-    standardPrice = pricing.standardPrice;
-    discountedPrice = pricing.discountedPrice;
+    standardPrice = pricing?.standardPrice;
+    discountedPrice = pricing?.discountedPrice;
   } catch {
     error = true;
   }

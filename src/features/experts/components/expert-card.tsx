@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
 
+import { SHOW_EXPERT_PRICES } from "@/features/experts/constants";
 import { cn } from "@/lib/utils";
 import type { Expert } from "@/types/domain";
 
@@ -66,7 +67,7 @@ export function ExpertCard({
       </div>
 
       {/* Fiyat badge — uzmanın kendi indirimli fiyatı varsa onu, yoksa global fiyatı göster */}
-      {(() => {
+      {SHOW_EXPERT_PRICES && (() => {
         const effDiscounted = expert.discountedPrice ?? discountedPrice;
         return effDiscounted != null ? (
           <div className="mt-3 px-6">
