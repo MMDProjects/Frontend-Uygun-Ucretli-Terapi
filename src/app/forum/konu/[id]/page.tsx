@@ -15,6 +15,8 @@ import {
   type AssignedQuestionDetail,
   type MyQuestionDetail,
 } from "@/lib/services/forum.service";
+import { TopicFace } from "@/features/forum/components/topic-face";
+import { topicLabel } from "@/features/forum/topics";
 import { cn } from "@/lib/utils";
 
 type PageProps = { params: Promise<{ id: string }> };
@@ -38,7 +40,7 @@ const STATUS_LABELS: Record<MyQuestionDetail["status"], { label: string; classNa
 function PageSkeleton() {
   return (
     <div className="bg-[#e6f0ee] !pt-0">
-      <section className="section-shell relative overflow-hidden border-b border-border/70 bg-[#cce1de]">
+      <section className="section-shell !pt-28 relative overflow-hidden sm:!pt-32 border-b border-border/70 bg-[#cce1de]">
         <div className="page-shell">
           <div className="h-4 w-28 rounded bg-muted/60 shimmer mb-5" />
           <div className="max-w-2xl space-y-3">
@@ -130,7 +132,7 @@ export default function KonuDetailPage({ params }: PageProps) {
 
     return (
       <div className="bg-[#e6f0ee] !pt-0">
-        <section className="section-shell relative overflow-hidden border-b border-border/70 bg-[#cce1de]">
+        <section className="section-shell !pt-28 relative overflow-hidden sm:!pt-32 border-b border-border/70 bg-[#cce1de]">
           <div className="page-shell">
             <Link href="/forum" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-primary">
               <ArrowLeft className="size-4" />
@@ -257,7 +259,7 @@ export default function KonuDetailPage({ params }: PageProps) {
     const statusInfo = STATUS_LABELS[myQuestion.status];
     return (
       <div className="bg-[#e6f0ee] !pt-0">
-        <section className="section-shell relative overflow-hidden border-b border-border/70 bg-[#cce1de]">
+        <section className="section-shell !pt-28 relative overflow-hidden sm:!pt-32 border-b border-border/70 bg-[#cce1de]">
           <div className="page-shell">
             <Link href="/forum" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-primary">
               <ArrowLeft className="size-4" />
@@ -366,18 +368,19 @@ export default function KonuDetailPage({ params }: PageProps) {
   }
 
   return (
-    <div className="bg-[#e6f0ee] !pt-0">
-      <section className="section-shell relative overflow-hidden border-b border-border/70 bg-[#cce1de]">
+    <div data-topic={question.topic ?? "GENEL"} className="bg-white !pt-0">
+      <section className="section-shell !pt-28 relative overflow-hidden sm:!pt-32 bg-[var(--frm-c)]">
         <div className="page-shell">
-          <Link href="/forum" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition hover:text-primary">
+          <Link href="/forum" className="mb-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--frm-d)] hover:underline">
             <ArrowLeft className="size-4" />
             Tüm Konular
           </Link>
           <div className="max-w-2xl space-y-3">
-            <h1 className="text-balance text-3xl font-semibold tracking-tight text-primary-hover sm:text-4xl">
+            <p className="text-sm font-extrabold text-[var(--frm-d)]">{topicLabel(question.topic)}</p>
+            <h1 className="text-balance text-3xl font-extrabold tracking-tight text-[var(--frm-d)] sm:text-4xl">
               {question.title}
             </h1>
-            <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-[var(--frm-d)]">
               <span className="flex items-center gap-1"><Clock className="size-3.5" />{formatDateShort(question.createdAt)}</span>
               <span className="flex items-center gap-1"><MessageCircle className="size-3.5" />{question.answers.length} yanıt</span>
             </div>
@@ -389,15 +392,13 @@ export default function KonuDetailPage({ params }: PageProps) {
         {/* Orijinal soru */}
         <article className="rounded-[2rem] border border-border/60 bg-white p-6 shadow-sm lg:rounded-[2.25rem]">
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e6f0ee] text-sm font-bold text-primary-hover">
-              <MessageCircle className="size-5" />
-            </div>
+            <TopicFace className="size-11" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Danışan</span>
                 <span className="text-xs text-muted-foreground">{formatDate(question.createdAt)}</span>
               </div>
-              <p className="mt-3 text-base leading-7 text-foreground">{question.content}</p>
+              <p className="mt-3 whitespace-pre-line text-base leading-7 text-foreground">{question.content}</p>
             </div>
           </div>
         </article>
@@ -408,7 +409,7 @@ export default function KonuDetailPage({ params }: PageProps) {
           return (
             <article
               key={i}
-              className="rounded-[2rem] border border-primary/20 bg-[#e6f0ee] p-5 shadow-sm lg:rounded-[2.25rem]"
+              className="rounded-[2rem] bg-[var(--frm-c)] p-5 sm:p-6 lg:rounded-[2.25rem]"
             >
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-bold text-white">
@@ -426,8 +427,13 @@ export default function KonuDetailPage({ params }: PageProps) {
                       <ShieldCheck className="size-3" />Uzman
                     </span>
                     <span className="text-xs text-muted-foreground">{formatDate(answer.createdAt)}</span>
+                    {answer.expertProfile.isPublished && (
+                      <Link href={`/uzmanlar/${answer.expertProfile.id}`} className="ml-auto py-2 text-xs font-bold text-primary underline underline-offset-2 hover:text-primary-hover">
+                        Profili İncele
+                      </Link>
+                    )}
                   </div>
-                  <p className="mt-3 text-sm leading-7 text-foreground">{answer.content}</p>
+                  <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-foreground">{answer.content}</p>
                 </div>
               </div>
             </article>

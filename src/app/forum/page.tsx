@@ -3,9 +3,9 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
-  MessageCircle, ChevronDown, ChevronUp, Clock,
-  Search, ArrowDownWideNarrow, X,
-  ChevronLeft, ChevronRight, PenLine, ShieldCheck, Trash2, Loader2,
+  MessageCircle, Clock, Check,
+  Search, ArrowDownWideNarrow,
+  ChevronLeft, ChevronRight, PenLine, Trash2, Loader2,
 } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
 
@@ -16,10 +16,19 @@ import {
   getAssignedQuestions,
   getMyQuestions,
   deleteQuestion,
+  getAnsweringExperts,
+  type AnsweringExpert,
   type ForumQuestion,
   type AssignedQuestion,
   type MyQuestion,
 } from "@/lib/services/forum.service";
+import { AnsweringExperts } from "@/features/forum/components/answering-experts";
+import { ForumHeroArt } from "@/features/forum/components/forum-hero-art";
+import { PublicQuestionCard } from "@/features/forum/components/public-question-card";
+import { StarterIdeas } from "@/features/forum/components/starter-ideas";
+import { TopicFace } from "@/features/forum/components/topic-face";
+import { TopicGrid } from "@/features/forum/components/topic-grid";
+import { askHref, topicLabel, type ForumTopic } from "@/features/forum/topics";
 import { cn } from "@/lib/utils";
 
 type ForumTab = "public" | "assigned" | "myquestions";
@@ -33,18 +42,8 @@ const SORT_LABELS: Record<SortKey, string> = {
   "most-replies": "En çok yanıt",
 };
 
-const pillIconBtn =
-  "flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-white text-primary shadow-sm transition-colors hover:bg-muted/70 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-
-const searchSubmitBtn =
-  "flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-
 function formatDateShort(iso: string) {
   return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
-}
-
-function getInitials(name: string) {
-  return name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 }
 
 function QuestionCardSkeleton() {
@@ -60,98 +59,6 @@ function QuestionCardSkeleton() {
         </div>
       </div>
     </div>
-  );
-}
-
-function QuestionCard({ question }: { question: ForumQuestion }) {
-  const [expanded, setExpanded] = useState(false);
-  const answers = question.answers ?? [];
-  const visibleAnswers = expanded ? answers : answers.slice(0, 2);
-  const hiddenCount = answers.length - 2;
-
-  return (
-    <article className="overflow-hidden rounded-[2rem] border border-border/60 bg-white shadow-sm transition hover:border-primary/30 hover:shadow-md lg:rounded-[2.25rem]">
-      <div className="flex items-start gap-3 p-5 pb-4">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#e6f0ee] text-sm font-bold text-primary-hover">
-          <MessageCircle className="size-5" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span className="rounded-full bg-muted px-2 py-0.5 font-medium">Danışan</span>
-            <span>·</span>
-            <span className="flex items-center gap-1">
-              <Clock className="size-3" />
-              {formatDateShort(question.createdAt)}
-            </span>
-          </div>
-          <Link href={`/forum/konu/${question.id}`} className="group mt-1 block">
-            <h2 className="font-semibold text-foreground transition group-hover:text-primary">
-              {question.title}
-            </h2>
-          </Link>
-          <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-            {question.content}
-          </p>
-        </div>
-      </div>
-
-      {answers.length > 0 && (
-        <div className="space-y-2 border-t border-border/40 px-5 py-3">
-          {visibleAnswers.map((answer, i) => {
-            const expertName = `${answer.expertProfile.user.firstName} ${answer.expertProfile.user.lastName}`.trim();
-            return (
-              <div key={i} className="flex items-start gap-2.5">
-                <div className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-xs font-bold text-white">
-                  {answer.expertProfile.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={answer.expertProfile.avatarUrl} alt={expertName} className="size-full object-cover" />
-                  ) : (
-                    getInitials(expertName)
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 rounded-2xl bg-[#e6f0ee] px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-semibold text-foreground">{expertName}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">
-                      <ShieldCheck className="size-3" />
-                      Uzman
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-foreground">{answer.content}</p>
-                </div>
-              </div>
-            );
-          })}
-          {answers.length > 2 && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="flex items-center gap-1 text-xs font-medium text-primary transition hover:text-primary-hover"
-            >
-              {expanded
-                ? <><ChevronUp className="size-3.5" />Yanıtları gizle</>
-                : <><ChevronDown className="size-3.5" />{hiddenCount} yanıt daha gör</>
-              }
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="border-t border-border/40 px-5 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            Bu konuya yalnızca uzmanlar yanıt verebilir.
-          </p>
-          <Link
-            href={`/forum/konu/${question.id}`}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary transition hover:text-primary-hover"
-          >
-            <MessageCircle className="size-3.5" />
-            {answers.length} yanıt
-          </Link>
-        </div>
-      </div>
-    </article>
   );
 }
 
@@ -173,6 +80,11 @@ function AssignedQuestionCard({ q }: { q: AssignedQuestion }) {
             )}>
               {answered ? "Yanıtladım" : "Yanıt Bekliyor"}
             </span>
+            {q.topic && (
+              <span data-topic={q.topic} className="rounded-full bg-[var(--frm-c)] px-2 py-0.5 text-[10px] font-semibold text-[var(--frm-d)]">
+                {topicLabel(q.topic)}
+              </span>
+            )}
             <span>·</span>
             <span className="flex items-center gap-1">
               <Clock className="size-3" />
@@ -233,6 +145,11 @@ function MyQuestionCard({ q, onDelete }: { q: MyQuestion; onDelete: (id: string)
             <span className={cn("rounded-full border px-2 py-0.5 font-semibold text-[10px]", s.className)}>
               {s.label}
             </span>
+            {q.topic && (
+              <span data-topic={q.topic} className="rounded-full bg-[var(--frm-c)] px-2 py-0.5 text-[10px] font-semibold text-[var(--frm-d)]">
+                {topicLabel(q.topic)}
+              </span>
+            )}
             <span>·</span>
             <span className="flex items-center gap-1">
               <Clock className="size-3" />
@@ -277,6 +194,9 @@ export default function ForumPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const [topic, setTopic] = useState<ForumTopic | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [experts, setExperts] = useState<AnsweringExpert[]>([]);
 
   const [assigned, setAssigned] = useState<AssignedQuestion[]>([]);
   const [assignedLoading, setAssignedLoading] = useState(false);
@@ -290,16 +210,25 @@ export default function ForumPage() {
   const [sort, setSort] = useState<SortKey>("newest");
 
   useEffect(() => {
+    // Konu hızlı değişirse önceki isteğin cevabı yenisini ezmesin.
+    let stale = false;
     setLoading(true);
     setError("");
-    getForumQuestions(page, ITEMS_PER_PAGE)
+    getForumQuestions(page, ITEMS_PER_PAGE, topic)
       .then((res) => {
+        if (stale) return;
         setQuestions(res.data);
         setTotal(res.total);
       })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [page]);
+      .catch((e: Error) => { if (!stale) setError(e.message); })
+      .finally(() => { if (!stale) setLoading(false); });
+    return () => { stale = true; };
+  }, [page, topic, reloadKey]);
+
+  useEffect(() => {
+    // Şerit yüklenemezse sayfa onsuz da çalışır.
+    getAnsweringExperts().then(setExperts).catch(() => setExperts([]));
+  }, []);
 
   useEffect(() => {
     if (role !== "danisan" || activeTab !== "myquestions") return;
@@ -338,7 +267,8 @@ export default function ForumPage() {
     return result;
   }, [questions, query, sort]);
 
-  const hasActiveFilters = query || sort !== "newest";
+  const hasActiveFilters = query || topic || sort !== "newest";
+  const canAsk = role === "danisan" || role === null;
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -349,186 +279,81 @@ export default function ForumPage() {
     setQuery("");
     setInputValue("");
     setSort("newest");
+    selectTopic(null);
   }
 
-  const replyTotal = questions.reduce((s, q) => s + (q.answers?.length ?? 0), 0);
+  function selectTopic(next: ForumTopic | null) {
+    setTopic(next);
+    setPage(1);
+  }
 
   return (
     <>
       {/* Hero */}
-      <section className="section-shell relative overflow-hidden border-b border-border/70 bg-[#cce1de]">
-        <div className="page-shell">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-            <div className="w-full max-w-xl shrink-0 space-y-3">
-              <h1 className="text-balance text-4xl font-semibold tracking-tight text-primary-hover sm:text-5xl">
-                Forum
-              </h1>
-              <p className="text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-                Danışanların sorularını uzmanların yanıtladığı güvenli alan.
-              </p>
-              <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                <span><strong className="text-foreground">{total}</strong> konu</span>
-                <span><strong className="text-foreground">{replyTotal}</strong> yanıt</span>
+      <section className="overflow-hidden bg-[#014a3e] text-white">
+        <div className="page-shell grid items-end gap-x-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="frm-in pb-4 lg:self-center lg:pb-16">
+            <h1 className="text-balance text-[2.375rem] font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.5rem]">
+              İçinizde kalmasın, bir uzmana sorun
+            </h1>
+            <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-[#d5e9e5] sm:text-lg">
+              Aklınızdakini yazın; sorunuz uzmanlarımızdan birine iletilir, yanıtı burada okursunuz.
+            </p>
+            {canAsk && (
+              <Link
+                href={askHref()}
+                className="mt-6 inline-flex min-h-13 items-center gap-2.5 rounded-full bg-[#ffd45c] px-7 text-base font-bold text-[#3b2b00] transition hover:bg-[#ffe08a] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#014a3e]"
+              >
+                <PenLine className="size-5" aria-hidden />
+                Soru sorun
+              </Link>
+            )}
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-[#d5e9e5]">
+              {["Adınız sitede görünmez", "Yalnızca uzmanlar yanıtlar"].map((fact) => (
+                <li key={fact} className="flex items-center gap-1.5">
+                  <Check className="size-4" strokeWidth={2.5} aria-hidden />
+                  {fact}
+                </li>
+              ))}
+            </ul>
+            {role === "danisan" && (
+              <div className="mt-7 flex w-fit gap-1 rounded-full bg-white/15 p-1">
+                {([["public", "Tüm Sorular"], ["myquestions", "Sorularım"]] as [ForumTab, string][]).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={activeTab === key}
+                    onClick={() => setActiveTab(key)}
+                    className={cn(
+                      "min-h-10 rounded-full px-5 transition",
+                      activeTab === key ? "bg-white text-primary-hover" : "text-white hover:bg-white/15",
+                    )}
+                  >
+                    <span className="text-sm font-semibold">{label}</span>
+                  </button>
+                ))}
               </div>
-            </div>
-
-            <div className="w-full min-w-0 shrink-0 self-center max-w-lg xl:max-w-xl">
-              <form className="w-full" onSubmit={handleSearch} role="search" aria-label="Forum konularında ara">
-                <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-3">
-                  <div className={cn(
-                    "flex min-h-11 min-w-0 flex-1 flex-row items-center gap-2 bg-white shadow-sm transition-shadow",
-                    "rounded-3xl px-3 py-2 sm:gap-0 sm:rounded-full sm:py-1.5 sm:pl-6 sm:pr-2",
-                    "focus-within:shadow-md focus-within:ring-2 focus-within:ring-ring/25",
-                  )}>
-                    <label className="sr-only" htmlFor="forum-search">Konu ara</label>
-                    <input
-                      id="forum-search"
-                      type="search"
-                      value={inputValue}
-                      onChange={(e) => setInputValue(e.target.value)}
-                      placeholder="Konu başlığı veya içerik ara"
-                      autoComplete="off"
-                      className="min-h-9 w-full min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground sm:min-h-11 sm:py-2 sm:pr-2"
-                    />
-                    <button type="submit" className={searchSubmitBtn} aria-label="Ara">
-                      <Search className="size-5" strokeWidth={2} aria-hidden />
-                    </button>
-                  </div>
-
-                  <div className="flex shrink-0 items-center justify-center gap-2 sm:justify-start">
-                    {/* Sıralama */}
-                    <Popover.Root modal={false}>
-                      <Popover.Trigger asChild>
-                        <button
-                          type="button"
-                          className={cn(pillIconBtn, sort !== "newest" && "border-primary bg-primary/10 text-primary-hover")}
-                          aria-label="Sırala"
-                        >
-                          <ArrowDownWideNarrow className="size-5" strokeWidth={2} aria-hidden />
-                        </button>
-                      </Popover.Trigger>
-                      <Popover.Portal>
-                        <Popover.Content
-                          side="bottom" align="end" sideOffset={10} collisionPadding={16}
-                          className="z-[60] w-[min(calc(100vw-2rem),18rem)] rounded-[var(--radius)] border border-border/80 bg-card p-4 shadow-xl outline-none"
-                        >
-                          <div className="space-y-3">
-                            <div>
-                              <p className="text-sm font-semibold text-foreground">Sırala</p>
-                              <p className="text-xs text-muted-foreground">Listeleme biçimini seçin.</p>
-                            </div>
-                            <div className="space-y-2">
-                              {(["newest", "oldest", "most-replies"] as SortKey[]).map((key) => (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  onClick={() => setSort(key)}
-                                  className={cn(
-                                    "w-full rounded-xl border px-3 py-2 text-left text-sm transition",
-                                    sort === key
-                                      ? "border-primary bg-muted text-primary-hover"
-                                      : "border-border bg-background text-foreground hover:bg-muted/60"
-                                  )}
-                                >
-                                  {SORT_LABELS[key]}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </Popover.Content>
-                      </Popover.Portal>
-                    </Popover.Root>
-
-                    {/* Yeni Konu */}
-                    {role === "danisan" ? (
-                      <Link
-                        href="/forum/yeni-konu"
-                        className={cn(pillIconBtn, "bg-primary text-white border-primary hover:bg-primary-hover hover:text-white")}
-                        aria-label="Yeni konu aç"
-                      >
-                        <PenLine className="size-5" strokeWidth={2} aria-hidden />
-                      </Link>
-                    ) : role === null ? (
-                      <Link
-                        href="/giris?redirect=/forum/yeni-konu"
-                        className={cn(pillIconBtn, "bg-primary text-white border-primary hover:bg-primary-hover hover:text-white")}
-                        aria-label="Soru sormak için giriş yap"
-                      >
-                        <PenLine className="size-5" strokeWidth={2} aria-hidden />
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-              </form>
-
-              {query && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-white/80 px-3 py-1 text-xs font-medium text-primary-hover">
-                    &quot;{query}&quot;
-                    <button type="button" onClick={() => { setQuery(""); setInputValue(""); }} aria-label="Aramayı temizle">
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                </div>
-              )}
-            </div>
+            )}
+            {role === "uzman" && (
+              <div className="mt-7 flex w-fit gap-1 rounded-full bg-white/15 p-1">
+                {([["public", "Tüm Sorular"], ["assigned", "Bana Atanan"]] as [ForumTab, string][]).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={activeTab === key}
+                    onClick={() => setActiveTab(key)}
+                    className={cn(
+                      "min-h-10 rounded-full px-5 transition",
+                      activeTab === key ? "bg-white text-primary-hover" : "text-white hover:bg-white/15",
+                    )}
+                  >
+                    <span className="text-sm font-semibold">{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-
-          {/* Danışan sekme bar */}
-          {role === "danisan" && (
-            <div className="mt-6 flex gap-1 rounded-full border border-white/40 bg-white/30 p-1 w-fit backdrop-blur-sm">
-              <button
-                type="button"
-                onClick={() => setActiveTab("public")}
-                className={cn(
-                  "rounded-full px-5 py-1.5 text-sm font-medium transition",
-                  activeTab === "public" ? "bg-primary text-white shadow-sm" : "text-primary-hover hover:bg-white/50"
-                )}
-              >
-                Tüm Sorular
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("myquestions")}
-                className={cn(
-                  "rounded-full px-5 py-1.5 text-sm font-medium transition",
-                  activeTab === "myquestions" ? "bg-primary text-white shadow-sm" : "text-primary-hover hover:bg-white/50"
-                )}
-              >
-                Sorularım
-              </button>
-            </div>
-          )}
-
-          {/* Uzman sekme bar — hero altı */}
-          {role === "uzman" && (
-            <div className="mt-6 flex gap-1 rounded-full border border-white/40 bg-white/30 p-1 w-fit backdrop-blur-sm">
-              <button
-                type="button"
-                onClick={() => setActiveTab("public")}
-                className={cn(
-                  "rounded-full px-5 py-1.5 text-sm font-medium transition",
-                  activeTab === "public"
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-primary-hover hover:bg-white/50"
-                )}
-              >
-                Tüm Sorular
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("assigned")}
-                className={cn(
-                  "rounded-full px-5 py-1.5 text-sm font-medium transition",
-                  activeTab === "assigned"
-                    ? "bg-primary text-white shadow-sm"
-                    : "text-primary-hover hover:bg-white/50"
-                )}
-              >
-                Bana Atanan
-              </button>
-            </div>
-          )}
+          <ForumHeroArt className="mx-auto w-full max-w-[27.5rem] lg:mr-0 lg:max-w-[31rem]" />
         </div>
       </section>
 
@@ -600,12 +425,91 @@ export default function ForumPage() {
 
       {/* Tüm Sorular listesi */}
       {activeTab === "public" && (
-      <div className="bg-[#e6f0ee]">
-        <div className="page-shell py-6">
+      <div className="bg-white pb-10">
+        <div className="page-shell pt-9 lg:pt-12">
+          <h2 className="mb-4 text-balance text-2xl font-extrabold tracking-tight text-primary-hover sm:text-3xl">
+            Ne hakkında konuşmak istersiniz?
+          </h2>
+          <TopicGrid selected={topic} onSelect={selectTopic} />
+
+          <div className="mb-5 mt-10 grid items-center gap-3 lg:mt-13 lg:grid-cols-[1fr_26rem]">
+            <h2 className="text-2xl font-extrabold tracking-tight text-primary-hover sm:text-3xl">
+              {topic ? topicLabel(topic) : "Yanıtlanan sorular"}
+            </h2>
+            <div className="flex items-center gap-2">
+              <form className="min-w-0 flex-1" onSubmit={handleSearch} role="search" aria-label="Forum konularında ara">
+                <div className="flex min-h-12 items-center rounded-full border border-border bg-white pl-5 pr-1 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/25">
+                  <label className="sr-only" htmlFor="forum-search">Sorularda ara</label>
+                  <input
+                    id="forum-search"
+                    type="search"
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    placeholder="Sorularda ara"
+                    autoComplete="off"
+                    className="w-full min-w-0 border-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Ara"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Search className="size-4.5" aria-hidden />
+                  </button>
+                </div>
+              </form>
+            {/* Sıralama */}
+            <Popover.Root modal={false}>
+              <Popover.Trigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-white text-primary transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    sort !== "newest" && "border-primary bg-primary/10 text-primary-hover",
+                  )}
+                  aria-label="Sırala"
+                >
+                  <ArrowDownWideNarrow className="size-5" strokeWidth={2} aria-hidden />
+                </button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  side="bottom" align="end" sideOffset={10} collisionPadding={16}
+                  className="z-[60] w-[min(calc(100vw-2rem),18rem)] rounded-[var(--radius)] border border-border/80 bg-card p-4 shadow-xl outline-none"
+                >
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Sırala</p>
+                      <p className="text-xs text-muted-foreground">Listeleme biçimini seçin.</p>
+                    </div>
+                    <div className="space-y-2">
+                      {(["newest", "oldest", "most-replies"] as SortKey[]).map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setSort(key)}
+                          className={cn(
+                            "w-full rounded-xl border px-3 py-2 text-left text-sm transition",
+                            sort === key
+                              ? "border-primary bg-muted text-primary-hover"
+                              : "border-border bg-background text-foreground hover:bg-muted/60"
+                          )}
+                        >
+                          {SORT_LABELS[key]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+            </div>
+          </div>
+
           {hasActiveFilters && !loading && (
             <div className="mb-4 flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                <strong className="text-foreground">{filtered.length}</strong> konu bulundu
+                <strong className="text-foreground">{filtered.length}</strong> soru bulundu
               </p>
               <button
                 type="button"
@@ -618,48 +522,69 @@ export default function ForumPage() {
           )}
 
           {loading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => <QuestionCardSkeleton key={i} />)}
+            <div className="grid gap-4 lg:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => <QuestionCardSkeleton key={i} />)}
             </div>
           ) : error ? (
             <div className="flex flex-col items-center gap-4 py-20 text-center">
               <p className="font-semibold text-destructive">{error}</p>
               <button
                 type="button"
-                onClick={() => setPage(1)}
+                onClick={() => setReloadKey((k) => k + 1)}
                 className="inline-flex h-10 items-center rounded-full border border-border bg-white px-5 text-sm font-semibold text-foreground transition hover:bg-muted"
               >
                 Tekrar Dene
               </button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 py-20 text-center">
-              <MessageCircle className="size-12 text-muted-foreground" />
-              <p className="font-semibold">
-                {query ? "Arama kriterlerinize uygun konu bulunamadı" : "Henüz yanıtlanmış konu yok"}
+            <div className="flex flex-col items-center gap-4 rounded-[1.75rem] bg-[#f4f9f7] px-5 py-14 text-center">
+              <div data-topic={topic ?? "GENEL"}><TopicFace smiling={!query} className="size-16" /></div>
+              <p className="max-w-md font-semibold">
+                {query
+                  ? "Aramanıza uygun soru bulunamadı."
+                  : canAsk
+                    ? "Burada henüz yanıtlanmış soru yok. İlk soruyu siz sorabilirsiniz."
+                    : "Burada henüz yanıtlanmış soru yok."}
               </p>
               {query ? (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-10 items-center rounded-full border border-border bg-white px-5 text-sm font-semibold text-foreground transition hover:bg-muted"
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-white px-5 text-sm font-semibold text-foreground transition hover:bg-muted"
                 >
                   Filtreleri temizle
                 </button>
-              ) : role === "danisan" ? (
-                <Link href="/forum/yeni-konu" className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-white transition hover:bg-primary-hover">
-                  İlk soruyu sor
-                </Link>
-              ) : role === null ? (
-                <Link href="/giris?redirect=/forum/yeni-konu" className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-white transition hover:bg-primary-hover">
-                  Soru sormak için giriş yap
+              ) : canAsk ? (
+                <Link href={askHref({ topic: topic ?? undefined })} className="inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-white transition hover:bg-primary-hover">
+                  Soru sorun
                 </Link>
               ) : null}
             </div>
           ) : (
             <>
-              <div className="space-y-3">
-                {filtered.map((q) => <QuestionCard key={q.id} question={q} />)}
+              <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+                {filtered.map((q, i) => <PublicQuestionCard key={q.id} question={q} index={i} />)}
+                {canAsk && (
+                  <div
+                    data-topic="GENEL"
+                    className="flex h-full flex-col items-start justify-center gap-3 rounded-[1.75rem] border-[2.5px] border-dashed !border-[#4d978b] bg-[#f4f9f7] p-6 sm:p-9"
+                  >
+                    <TopicFace smiling className="size-[4.25rem]" />
+                    <h3 className="text-balance text-xl font-extrabold leading-tight text-primary-hover sm:text-[1.375rem]">
+                      Sıradaki soru sizinki olabilir
+                    </h3>
+                    <p className="text-[15px] leading-relaxed text-muted-foreground">
+                      Sorunuzu tam olarak tarif edemeseniz de yazabilirsiniz.
+                    </p>
+                    <Link
+                      href={askHref({ topic: topic ?? undefined })}
+                      className="mt-1 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-[15px] font-bold text-white transition hover:bg-primary-hover"
+                    >
+                      <PenLine className="size-4.5" aria-hidden />
+                      Soru sorun
+                    </Link>
+                  </div>
+                )}
               </div>
 
               {totalPages > 1 && (
@@ -716,6 +641,12 @@ export default function ForumPage() {
             </>
           )}
         </div>
+
+        {canAsk && <div className="mt-10 lg:mt-14"><StarterIdeas /></div>}
+        <AnsweringExperts experts={experts} />
+        <p className="page-shell pt-9 text-center text-[13px] leading-relaxed text-muted-foreground">
+          Forum acil destek hattı değildir. Kendinizin ya da bir başkasının güvenliği tehlikedeyse 112&apos;yi arayın.
+        </p>
       </div>
       )}
     </>

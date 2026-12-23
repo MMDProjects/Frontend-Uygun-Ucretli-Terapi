@@ -529,3 +529,42 @@ select {
   .pkgm-swap > span:first-child { opacity: 1; }
   .pkgm-spark { display: none; }
 }
+
+/* ── Forum (src/app/forum, src/features/forum) ──
+ * Konu renkleri: --frm-c zemin, --frm-d koyu yazı, --frm-s vurgu. */
+[data-topic] { --frm-c: #e6f0ee; --frm-d: #014a3e; --frm-s: #99c3bd; }
+[data-topic="AILE"] { --frm-c: #ffe0d1; --frm-d: #8a3a16; --frm-s: #ffb796; }
+[data-topic="ILISKI"] { --frm-c: #fcdce6; --frm-d: #8c2347; --frm-s: #f5a3bd; }
+[data-topic="KAYGI"] { --frm-c: #e4dffb; --frm-d: #4b3a9b; --frm-s: #b9adf3; }
+[data-topic="COCUK"] { --frm-c: #ffeeb8; --frm-d: #6b4e00; --frm-s: #ffd45c; }
+[data-topic="KENDIM"] { --frm-c: #cdeedd; --frm-d: #0b5c3f; --frm-s: #83d3ac; }
+[data-topic="IS_OKUL"] { --frm-c: #d3e8fb; --frm-d: #174f7d; --frm-s: #91c4f0; }
+.frm-in { animation: frm-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+.frm-lift { transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.frm-lift:hover { transform: translateY(-4px); }
+.frm-topic { position: relative; overflow: hidden; background: var(--frm-c); color: var(--frm-d); transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.2s; }
+.frm-topic::after { content: ""; position: absolute; right: -26px; bottom: -34px; width: 92px; height: 92px; border-radius: 50% 50% 50% 14px; background: var(--frm-s); opacity: 0.55; transition: transform 0.45s; }
+.frm-topic-icon { transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.frm-topic:hover { transform: translateY(-5px); }
+.frm-topic:hover::after { transform: scale(1.5); }
+.frm-topic:hover .frm-topic-icon { transform: rotate(-10deg) scale(1.15); }
+.frm-bubble::before { content: ""; position: absolute; left: 28px; top: -10px; width: 22px; height: 22px; border-radius: 5px; background: #fff; transform: rotate(45deg); }
+.frm-vine { stroke-dasharray: 1; animation: frm-draw 1.7s ease-out backwards; }
+.frm-pop { transform-box: fill-box; transform-origin: 50% 100%; animation: frm-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; animation-delay: calc(0.5s + var(--i, 0) * 0.16s); }
+.frm-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: frm-sway 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.9s); }
+.frm-eyes { transform-box: fill-box; transform-origin: center; animation: frm-blink 5.5s infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+.frm-track { animation: frm-slide 46s linear infinite; }
+.frm-ideas:hover .frm-track, .frm-ideas:focus-within .frm-track { animation-play-state: paused; }
+@keyframes frm-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes frm-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes frm-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes frm-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(3deg) translateY(-4px); } }
+@keyframes frm-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes frm-slide { to { transform: translateX(calc(-50% + 2px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .frm-in, .frm-vine, .frm-pop, .frm-sway, .frm-eyes, .frm-track { animation: none; }
+  .frm-lift, .frm-topic, .frm-topic::after, .frm-topic-icon { transition: none; }
+  .frm-track { width: auto; padding-right: 1rem; }
+  .frm-track-copy { display: none; }
+  .frm-track-list { flex-wrap: wrap; }
+}

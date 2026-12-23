@@ -21,6 +21,20 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+// Yalnızca site içi yola döner; dış adrese yönlendirme kabul edilmez.
+function safeRedirect(): string {
+  const target = new URLSearchParams(window.location.search).get("redirect");
+  if (!target) return "/";
+  try {
+    const url = new URL(target, window.location.origin);
+    // "//adres" biçimindeki yol da tarayıcıda dış adres sayılır.
+    const internal = url.origin === window.location.origin && !url.pathname.startsWith("//");
+    return internal ? url.pathname + url.search : "/";
+  } catch {
+    return "/";
+  }
+}
+
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
@@ -38,7 +52,7 @@ export default function LoginPage() {
       const role = data.user.role.toLowerCase();
       toast.success("Giriş başarılı!");
       if (role === "admin") router.push("/admin/dashboard");
-      else router.push("/");
+      else router.push(safeRedirect());
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Giriş başarısız.";
       setError("root", { message: msg });
