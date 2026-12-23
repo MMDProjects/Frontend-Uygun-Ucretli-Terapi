@@ -6,8 +6,10 @@ import {
   assignForumQuestion,
   approveForumAnswer,
   deleteAdminForumQuestion,
+  updateForumQuestionTopic,
   type AdminForumQuestion,
 } from "@/services/forum/forum-admin.service";
+import type { ForumTopic } from "@/features/forum/topics";
 
 type Tab = "ONAY_BEKLIYOR" | "ATANDI" | "CEVAPLANDI";
 
@@ -21,6 +23,7 @@ interface UseForumQuestionsResult {
   assign: (questionId: string, expertProfileId: string) => Promise<void>;
   approveAnswer: (answerId: string, questionId: string) => Promise<void>;
   deleteQuestion: (questionId: string) => Promise<void>;
+  updateTopic: (questionId: string, topic: ForumTopic) => Promise<void>;
 }
 
 export function useForumQuestions(): UseForumQuestionsResult {
@@ -84,6 +87,11 @@ export function useForumQuestions(): UseForumQuestionsResult {
     setQuestions((prev) => prev.filter((q) => q.id !== questionId));
   }, []);
 
+  const updateTopic = useCallback(async (questionId: string, topic: ForumTopic) => {
+    await updateForumQuestionTopic(questionId, topic);
+    setQuestions((prev) => prev.map((q) => (q.id === questionId ? { ...q, topic } : q)));
+  }, []);
+
   useEffect(() => {
     void load(activeTab);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -98,5 +106,6 @@ export function useForumQuestions(): UseForumQuestionsResult {
     assign,
     approveAnswer,
     deleteQuestion,
+    updateTopic,
   };
 }

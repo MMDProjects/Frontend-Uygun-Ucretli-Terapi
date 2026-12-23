@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api";
 import { getOptionalApiBase } from "@/lib/http-client";
+import type { ForumTopic } from "@/features/forum/topics";
 
 export type AdminForumAnswer = {
   id: string;
@@ -18,6 +19,7 @@ export type AdminForumQuestion = {
   title: string;
   content: string;
   status: "ONAY_BEKLIYOR" | "ATANDI" | "CEVAPLANDI";
+  topic: ForumTopic | null;
   createdAt: string;
   expertProfileId: string | null;
   user: { firstName: string; lastName: string; email: string };
@@ -47,6 +49,19 @@ export async function assignForumQuestion(
   await apiFetch<unknown>(`/admin/forum/questions/${questionId}/assign`, {
     method: "PATCH",
     body: { expertProfileId },
+  });
+}
+
+export async function updateForumQuestionTopic(
+  questionId: string,
+  topic: ForumTopic
+): Promise<void> {
+  const base = getOptionalApiBase();
+  if (!base) throw new Error("API URL tanımlı değil");
+
+  await apiFetch<unknown>(`/admin/forum/questions/${questionId}/topic`, {
+    method: "PATCH",
+    body: { topic },
   });
 }
 

@@ -1,10 +1,13 @@
 import { apiFetch } from "@/lib/api";
 import { getAccessToken } from "@/lib/auth-cookies";
+import type { ForumTopic } from "@/features/forum/topics";
 
 export type ForumAnswer = {
   content: string;
   createdAt: string;
   expertProfile: {
+    id: string;
+    isPublished: boolean;
     title: string;
     avatarUrl: string | null;
     user: { firstName: string; lastName: string };
@@ -16,6 +19,7 @@ export type ForumQuestion = {
   title: string;
   content: string;
   status: string;
+  topic: ForumTopic | null;
   createdAt: string;
   updatedAt: string;
   answers: ForumAnswer[];
@@ -28,8 +32,25 @@ export type ForumListResponse = {
   limit: number;
 };
 
-export async function getForumQuestions(page = 1, limit = 15): Promise<ForumListResponse> {
-  return apiFetch(`/forum/questions?page=${page}&limit=${limit}`);
+export async function getForumQuestions(
+  page = 1,
+  limit = 15,
+  topic?: ForumTopic | null,
+): Promise<ForumListResponse> {
+  const topicParam = topic ? `&topic=${topic}` : "";
+  return apiFetch(`/forum/questions?page=${page}&limit=${limit}${topicParam}`);
+}
+
+export type AnsweringExpert = {
+  id: string;
+  title: string;
+  avatarUrl: string | null;
+  user: { firstName: string; lastName: string };
+  answerCount: number;
+};
+
+export async function getAnsweringExperts(): Promise<AnsweringExpert[]> {
+  return apiFetch("/forum/experts");
 }
 
 export async function getForumQuestion(id: string): Promise<ForumQuestion> {
@@ -39,6 +60,7 @@ export async function getForumQuestion(id: string): Promise<ForumQuestion> {
 export async function createQuestion(dto: {
   title: string;
   content: string;
+  topic: ForumTopic;
 }): Promise<ForumQuestion> {
   const token = getAccessToken();
   return apiFetch("/forum/questions", { method: "POST", body: dto, token });
@@ -49,6 +71,7 @@ export type MyQuestion = {
   title: string;
   content: string;
   status: "ONAY_BEKLIYOR" | "ATANDI" | "CEVAPLANDI";
+  topic: ForumTopic | null;
   createdAt: string;
 };
 
@@ -62,6 +85,7 @@ export type MyQuestionDetail = {
   title: string;
   content: string;
   status: "ONAY_BEKLIYOR" | "ATANDI" | "CEVAPLANDI";
+  topic: ForumTopic | null;
   createdAt: string;
   updatedAt: string;
   answers: {
@@ -101,6 +125,7 @@ export type AssignedQuestion = {
   title: string;
   content: string;
   status: "ATANDI" | "CEVAPLANDI";
+  topic: ForumTopic | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -115,6 +140,7 @@ export type AssignedQuestionDetail = {
   title: string;
   content: string;
   status: "ATANDI" | "CEVAPLANDI";
+  topic: ForumTopic | null;
   createdAt: string;
   updatedAt: string;
   answers: {

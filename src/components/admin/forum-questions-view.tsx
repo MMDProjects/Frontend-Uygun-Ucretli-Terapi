@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useForumQuestions } from "@/hooks/use-forum-questions";
 import { fetchAllExperts } from "@/lib/services/admin.service";
 import { getOptionalApiBase } from "@/lib/http-client";
+import { FORUM_TOPICS, topicLabel, type ForumTopic } from "@/features/forum/topics";
 import type { ExpertListItem } from "@/types/dto/expert-list";
 import { PageHeader } from "@/features/admin/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -185,6 +186,7 @@ export function ForumQuestionsView() {
     assign,
     approveAnswer,
     deleteQuestion,
+    updateTopic,
   } = useForumQuestions();
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -230,6 +232,15 @@ export function ForumQuestionsView() {
         toast.error(err instanceof Error ? err.message : "Uzman listesi yüklenemedi");
       });
   }, []);
+
+  async function handleTopicChange(questionId: string, topic: ForumTopic) {
+    try {
+      await updateTopic(questionId, topic);
+      toast.success("Konu güncellendi.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Konu güncellenemedi");
+    }
+  }
 
   async function handleApproveAnswer(
     answerId: string,
@@ -352,6 +363,35 @@ export function ForumQuestionsView() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <ExpandableText text={q.content} className="text-sm text-muted-foreground" />
+
+                <div className="flex items-center gap-2">
+                  <Label htmlFor={`topic-${q.id}`} className="text-xs text-muted-foreground">
+                    Konu
+                  </Label>
+                  <Select
+                    value={q.topic ?? ""}
+                    onValueChange={(v) => {
+                      if (v) void handleTopicChange(q.id, v as ForumTopic);
+                    }}
+                  >
+                    <SelectTrigger id={`topic-${q.id}`}>
+                      <SelectValue>
+                        {(v: string) =>
+                          v ? topicLabel(v as ForumTopic) : (
+                            <span className="text-muted-foreground">Konu seçin…</span>
+                          )
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FORUM_TOPICS.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 {/* Danışan bilgisi */}
                 {q.user && (
