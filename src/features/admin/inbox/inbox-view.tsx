@@ -6,6 +6,7 @@ import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useInboxStream } from "@/hooks/use-inbox-stream";
 import { cn } from "@/lib/utils";
+import { useAssistantSettings } from "@/services/inbox/assistant-settings.service";
 import { getConversation } from "@/services/inbox/conversations.service";
 import type { ConversationDetail } from "@/services/inbox/types";
 import { AlertControls } from "@/features/admin/assistant/alert-controls";
@@ -13,6 +14,8 @@ import { AssistantModeBadge } from "@/features/admin/assistant/assistant-mode-ba
 import { ContactPanel } from "./contact-panel";
 import { ConversationList } from "./conversation-list";
 import { MessageThread, type MessageThreadHandle } from "./message-thread";
+
+const MODE_REFRESH_MS = 60000;
 
 interface DetailState {
   id: string;
@@ -24,6 +27,20 @@ export function InboxView() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedId = searchParams.get("c");
+  // Burada tutulur: konuşma değiştikçe MessageThread yeniden kurulur, mod bilgisi kaybolmasın.
+  const { settings, error: settingsError, reload: reloadSettings } = useAssistantSettings();
+  // Mod bilinmiyorsa (yükleniyor ya da okunamadı) gölge moddaymış gibi davranılır.
+  const mode = settings && !settingsError ? settings.effectiveMode : null;
+  const allowDraftCopy = mode === "OFF" || mode === "LIVE";
+
+  useEffect(() => {
+    const timer = setInterval(reloadSettings, MODE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reloadSettings]);
+
+  useEffect(() => {
+    if (selectedId) reloadSettings();
+  }, [selectedId, reloadSettings]);
 
   const [detailState, setDetailState] = useState<DetailState | null>(null);
   const [detailVersion, setDetailVersion] = useState(0);
@@ -70,6 +87,8 @@ export function InboxView() {
       setListRefresh((v) => v + 1);
       if (event.conversationId !== selectedId) return;
       threadRef.current?.pushMessage(event.message);
+      // Yeni taslak, modun değişmiş olabileceğini gösterir.
+      if (event.message.isDraft) reloadSettings();
       if (event.message.senderType === "CLIENT") setDetailVersion((v) => v + 1);
     },
     onConversationUpdated: (event) => {
@@ -110,6 +129,7 @@ export function InboxView() {
             ref={threadRef}
             conversationId={selectedId}
             detail={detail}
+            allowDraftCopy={allowDraftCopy}
             onBack={() => setSelected(null)}
             onOpenPanel={() => setMobilePanel(true)}
             onChanged={refreshAll}

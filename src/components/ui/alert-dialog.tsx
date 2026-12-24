@@ -118,14 +118,15 @@ function AlertDialogAction({
 
 function AlertDialogCancel({
   className,
+  disabled,
   ...props
 }: React.ComponentProps<typeof Button>) {
   return (
-    <Button
+    <AlertDialogPrimitive.Close
       data-slot="alert-dialog-cancel"
-      variant="outline"
-      className={cn(className)}
-      {...props}
+      disabled={disabled}
+      render={<Button variant="outline" className={cn(className)} />}
+      {...(props as AlertDialogPrimitive.Close.Props)}
     />
   )
 }

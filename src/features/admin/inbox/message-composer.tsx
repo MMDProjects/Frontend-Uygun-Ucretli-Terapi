@@ -15,6 +15,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  readAssistantMode,
+  type AssistantMode,
+} from "@/services/inbox/assistant-settings.service";
 import type { Channel } from "@/services/inbox/types";
 import { MESSAGE_MAX_LENGTH } from "./constants";
 
@@ -34,6 +38,10 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Onay penceresi açılırken okunan mod; null: okunamadı.
+  const [confirmMode, setConfirmMode] = useState<AssistantMode | null>(null);
+  const [checking, setChecking] = useState(false);
+  const checkingRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useImperativeHandle(
@@ -48,7 +56,7 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
   );
 
   const trimmed = value.trim();
-  const canSend = trimmed.length > 0 && trimmed.length <= maxLength && !sending;
+  const canSend = trimmed.length > 0 && trimmed.length <= maxLength && !sending && !checking;
 
   async function doSend() {
     if (!canSend) return;
@@ -63,14 +71,41 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
     }
   }
 
-  function requestSend() {
-    if (!canSend) return;
-    if (botActive) {
+  async function requestSend() {
+    if (!canSend || checkingRef.current) return;
+    checkingRef.current = true;
+    setChecking(true);
+    const mode = await readAssistantMode();
+    checkingRef.current = false;
+    setChecking(false);
+    if (botActive || mode === null || mode === "SHADOW") {
+      setConfirmMode(mode);
       setConfirmOpen(true);
       return;
     }
-    void doSend();
+    await doSend();
   }
+
+  const confirmText =
+    confirmMode === null
+      ? {
+          title: "Asistan modu okunamadı",
+          description: botActive
+            ? "Gölge mod açık olabilir; açıksa Blade de cevap veriyor. Bu mesaj danışana gerçekten gider ve Elif bu konuşmada devre dışı kalır."
+            : "Gölge mod açık olabilir; açıksa Blade de cevap veriyor. Bu mesaj danışana gerçekten gider.",
+        }
+      : confirmMode === "SHADOW"
+        ? {
+            title: "Mesaj danışana gidecek",
+            description: botActive
+              ? "Gölge mod açık. Blade de cevap veriyor; bu mesaj danışana gerçekten gider ve Elif bu konuşmada devre dışı kalır."
+              : "Gölge mod açık. Blade de cevap veriyor; bu mesaj danışana gerçekten gider.",
+          }
+        : {
+            title: "Konuşmayı devralıyorsunuz",
+            description:
+              "Bu konuşmayı devralacaksınız; Elif bu konuşmada susacak. Elif'e konuşmayı daha sonra geri verebilirsiniz.",
+          };
 
   return (
     <div className="border-t border-border bg-card p-3">
@@ -79,10 +114,11 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
           ref={textareaRef}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          readOnly={checking}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              requestSend();
+              void requestSend();
             }
           }}
           rows={1}
@@ -94,12 +130,12 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
         <Button
           type="button"
           size="icon"
-          onClick={requestSend}
+          onClick={() => void requestSend()}
           disabled={!canSend}
           aria-label="Gönder"
           className="shrink-0"
         >
-          {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          {sending || checking ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
         </Button>
       </div>
 
@@ -118,11 +154,8 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Konuşmayı devralıyorsunuz</AlertDialogTitle>
-            <AlertDialogDescription>
-              Bu konuşmayı devralacaksınız; Elif bu konuşmada susacak. Elif&apos;e
-              konuşmayı daha sonra geri verebilirsiniz.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{confirmText.title}</AlertDialogTitle>
+            <AlertDialogDescription>{confirmText.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Vazgeç</AlertDialogCancel>
@@ -132,7 +165,7 @@ export function MessageComposer({ ref, botActive, channel, onSend }: MessageComp
                 void doSend();
               }}
             >
-              Devral ve gönder
+              {botActive ? "Devral ve gönder" : "Gönder"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -8,6 +8,13 @@ export interface AssistantSettings {
   envEnabled: boolean;
   effectiveMode: AssistantMode;
   noticeText: string | null;
+  shadowUsage?: ShadowUsage;
+}
+
+export interface ShadowUsage {
+  used: number;
+  limit: number;
+  perConversationLimit: number;
 }
 
 export interface AssistantSettingsPatch {
@@ -15,16 +22,35 @@ export interface AssistantSettingsPatch {
   noticeText?: string | null;
 }
 
-const listeners = new Set<(s: AssistantSettings) => void>();
+// null: ayar okunamadı.
+const listeners = new Set<(s: AssistantSettings | null) => void>();
 
-function publish(s: AssistantSettings): void {
+function publish(s: AssistantSettings | null): void {
   listeners.forEach((l) => l(s));
 }
 
 export async function getAssistantSettings(): Promise<AssistantSettings> {
-  const s = await apiFetch<AssistantSettings>("/admin/assistant/settings");
-  publish(s);
-  return s;
+  try {
+    const s = await apiFetch<AssistantSettings>("/admin/assistant/settings");
+    publish(s);
+    return s;
+  } catch (err) {
+    publish(null);
+    throw err;
+  }
+}
+
+const MODE_CHECK_TIMEOUT_MS = 5000;
+
+// Elle gönderimden hemen önce güncel mod; hata ya da gecikmede null.
+export function readAssistantMode(): Promise<AssistantMode | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), MODE_CHECK_TIMEOUT_MS);
+    getAssistantSettings()
+      .then((s) => resolve(s.effectiveMode))
+      .catch(() => resolve(null))
+      .finally(() => clearTimeout(timer));
+  });
 }
 
 export async function updateAssistantSettings(
@@ -48,13 +74,15 @@ export function useAssistantSettings(): {
   const [error, setError] = useState(false);
 
   const reload = useCallback(() => {
-    getAssistantSettings()
-      .then(() => setError(false))
-      .catch(() => setError(true));
+    // Sonuç (hata dahil) dinleyiciye gider.
+    getAssistantSettings().catch(() => {});
   }, []);
 
   useEffect(() => {
-    const listener = (s: AssistantSettings) => setSettings(s);
+    const listener = (s: AssistantSettings | null) => {
+      if (s) setSettings(s);
+      setError(s === null);
+    };
     listeners.add(listener);
     reload();
     window.addEventListener("focus", reload);
