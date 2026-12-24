@@ -70,6 +70,7 @@ interface MessageThreadProps {
   ref?: Ref<MessageThreadHandle>;
   conversationId: string;
   detail: ConversationDetail | null;
+  allowDraftCopy: boolean;
   onBack: () => void;
   onOpenPanel: () => void;
   onChanged: () => void;
@@ -107,6 +108,7 @@ export function MessageThread({
   ref,
   conversationId,
   detail,
+  allowDraftCopy,
   onBack,
   onOpenPanel,
   onChanged,
@@ -362,7 +364,11 @@ export function MessageThread({
                       <div className="flex max-w-[85%] flex-col items-end gap-0.5 sm:max-w-[70%]">
                         <DraftBubble
                           message={m}
-                          onCopy={canWrite ? (text) => composerRef.current?.insertText(text) : undefined}
+                          onCopy={
+                            canWrite && allowDraftCopy
+                              ? (text) => composerRef.current?.insertText(text)
+                              : undefined
+                          }
                         />
                         <span className="px-1 text-[11px] text-muted-foreground">
                           {formatTime(m.createdAt)}

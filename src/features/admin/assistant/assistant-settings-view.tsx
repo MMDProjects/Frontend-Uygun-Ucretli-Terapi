@@ -135,6 +135,12 @@ export function AssistantSettingsView() {
             );
           })}
         </div>
+        {settings.shadowUsage ? (
+          <p className="text-sm text-muted-foreground">
+            Gölge taslak: {settings.shadowUsage.used} / {settings.shadowUsage.limit} (konuşma
+            başına en fazla {settings.shadowUsage.perConversationLimit})
+          </p>
+        ) : null}
       </section>
 
       <section className="space-y-3 rounded-lg border border-border bg-card p-5">
